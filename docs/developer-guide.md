@@ -49,7 +49,7 @@ For polling development or hosts where a webhook cannot be exposed, delete the c
 
 Bot behavior lives in feature folders under `src/`. Each feature folder has a `main.php` file that returns a handler. The core loads these handlers during bootstrap, then checks them in folder-name order for every update. A handler returns `true` when it handles an update; returning `false` lets the next feature try it. This is update-trigger dispatch, not URL routing.
 
-The starter `/start` behavior is in `src/example/main.php`. Every incoming update is offered to feature handlers. A feature receives an `UpdateContext` with common message fields already extracted, plus the shared `BotRuntime` services:
+The portfolio demo lives in `src/genlead/main.php`; its Persian copy and channel/discount settings are in `config/genlead.fa.json`. It greets the user, requests a phone contact, asks for a name, checks channel membership, then sends the discount. Every incoming update is offered to feature handlers. A feature receives an `UpdateContext` with common message fields already extracted, plus shared `BotRuntime` services:
 
 ```php
 use App\Bot\BotRuntime;
@@ -74,7 +74,7 @@ return static function (UpdateContext $update, BotRuntime $runtime): bool {
 };
 ```
 
-`UpdateContext` also exposes `updateId`, `messageId`, `chatId`, `userId`, `username`, `firstName`, `text`, `caption`, `command`, `messageThreadId`, callback fields (including `inlineMessageId`), the typed update data, and the full raw payload. Optional Bale fields can be absent, so check for `null` before using them. The example feature claims only `/start`, leaving other updates available to later features. If a feature claims a callback query by returning `true`, it should call `answerCallbackQuery()` itself; unhandled callback queries are acknowledged automatically.
+`UpdateContext` also exposes `updateId`, `messageId`, `chatId`, `userId`, `username`, `firstName`, `text`, `caption`, `command`, `messageThreadId`, callback fields (including `inlineMessageId`), the typed update data, and the full raw payload. Optional Bale fields can be absent, so check for `null` before using them. If a feature claims a callback query by returning `true`, it should call `answerCallbackQuery()` itself; unhandled callback queries are acknowledged automatically.
 
 To add a feature, create a directory such as `src/help/` and put its `main.php` entry point there. Return a callable with the same `(UpdateContext, BotRuntime): bool` signature. Use `UpdateContext` to match the update or command, and `$runtime->bot` to call Bale. Shared services such as `$runtime->states`, `$runtime->profiles`, and `$runtime->logger` are created once in bootstrap and reused. Keep feature helper classes in the same feature directory and match their namespace casing to the file path; the autoloader checks `core/` first, then `src/`. Do not put business behavior in `UpdateHandler.php` or Bale transport code in feature files.
 
@@ -144,7 +144,7 @@ php -l core/Bot/UpdateContext.php
 php -l core/Bot/BotRuntime.php
 php -l core/Bot/Core.php
 php -l src/core.php
-php -l src/example/main.php
+php -l src/genlead/main.php
 ```
 
 For a local smoke test, use a development database and token, run PHP's built-in server against `public/`, expose it through an HTTPS tunnel, register that tunnel as the Bale webhook, send `/start`, and inspect `storage/logs/app.log`. Do not commit test tokens, captured payloads, or production logs.

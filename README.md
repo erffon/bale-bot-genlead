@@ -1,6 +1,6 @@
 # Bale Bot Boilerplate
 
-A small, dependency-light PHP 8.1+ foundation for Bale Messenger bots. It uses Bale's HTTPS Bot API, PDO/MySQL with `utf8mb4`, a fast webhook queue, an optional cron polling script, and an extensible raw-method API client. PHP extensions required: `pdo_mysql`, `curl`, and `json` (included in normal PHP builds). No Composer install or resident worker is required.
+A small, dependency-light PHP 8.1+ Bale Messenger bot portfolio project. It uses Bale's HTTPS Bot API, PDO/MySQL with `utf8mb4`, a fast webhook queue, an optional cron polling script, and an extensible raw-method API client. The GenLead demo captures a phone number and name, checks channel membership, then delivers an English institute discount code. PHP extensions required: `pdo_mysql`, `curl`, and `json` (included in normal PHP builds). No Composer install or resident worker is required.
 
 For a complete build-and-deploy walkthrough, read the [developer guide](docs/developer-guide.md).
 
@@ -10,7 +10,9 @@ For a complete build-and-deploy walkthrough, read the [developer guide](docs/dev
 2. Edit `config.php` on the server, setting `BALE_BOT_TOKEN`, database fields, and a long random `BALE_WEBHOOK_SECRET`. Environment variables override defaults; direct values in this file work on shared hosting. Keep the file outside a public document root where possible.
 3. Upload the repository and point the domain document root to `public/`. If the host cannot change document roots, deny web access to `src/`, `core/`, `database/`, `storage/`, `config.php`, and `bootstrap.php` with server rules.
 4. Configure Bale to send updates to `https://example.com/webhook.php?secret=YOUR_RANDOM_SECRET` using Bale's `setWebhook` method (the URL must use HTTPS). Bale's documented webhook setup accepts a URL; this template validates its query secret itself.
-5. Schedule `php /path/to/project/cron/dispatch.php` through hosting cron to process webhook updates. The starter feature replies to `/start` with a greeting. Add bot behavior under `src/<feature>/main.php`; the core dispatches updates to feature handlers. If cron is unavailable, set `WEBHOOK_DISPATCH_INLINE=true` and accept longer request times.
+5. Schedule `php /path/to/project/cron/dispatch.php` through hosting cron to process webhook updates. The GenLead feature handles `/start`, requests the user's shared phone number and name, prompts for channel membership, and sends the configured gift code. If cron is unavailable, set `WEBHOOK_DISPATCH_INLINE=true` and accept longer request times.
+
+Before using the demo, edit `config/genlead.fa.json`: replace the institute name, channel URL and ID, offer description, terms, and discount code. For membership verification, make the bot an administrator of the channel and use the channel's username (for example `@mychannel`) as `channel_id`.
 
 ## Local development
 
@@ -29,7 +31,7 @@ To use polling instead, disable the webhook with Bale's `deleteWebhook`, set `BA
 
 ## Clone and extend
 
-Copy this repository for each bot, use a separate database and token, and set new secrets before deployment. Keep `src/` for feature code: it starts with `core.php` and `example/`, and developers add one directory with a `main.php` handler per feature. The framework internals live in root `core/`; the root autoloader checks framework classes there, then feature classes in `src/`. `UpdateContext` provides common parsed fields while preserving the raw update, and `BotRuntime` shares the bot client and repositories with handlers. `App\Bale\Bot::call()` exposes any documented Bale method without a transport change. Add ergonomic wrappers in `core/Bale/Bot.php` when useful. The client uses JSON for ordinary calls and multipart for local file uploads. Consult Bale's [official Bot API docs](https://docs.bale.ai/) before relying on method availability or optional fields; Bale can differ from Telegram. Unknown update fields remain available in the raw payload.
+Copy this repository for each bot, use a separate database and token, and set new secrets before deployment. Keep `src/` for feature code: it contains `core.php` and feature directories with a `main.php` handler. The framework internals live in root `core/`; the root autoloader checks framework classes there, then feature classes in `src/`. `UpdateContext` provides common parsed fields while preserving the raw update, and `BotRuntime` shares the bot client and repositories with handlers. `App\Bale\Bot::call()` exposes any documented Bale method without a transport change. Add ergonomic wrappers in `core/Bale/Bot.php` when useful. The client uses JSON for ordinary calls and multipart for local file uploads. Consult Bale's [official Bot API docs](https://docs.bale.ai/) before relying on method availability or optional fields; Bale can differ from Telegram. Unknown update fields remain available in the raw payload.
 
 ## Operations and security
 

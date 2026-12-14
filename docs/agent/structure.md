@@ -6,6 +6,7 @@
 |-- .gitignore                   Excludes local secrets, logs, dependencies, and IDE files
 |-- .htaccess                    Disables indexing and blocks private root files on Apache
 |-- config.php                   Bale-only platform, API, webhook, queue, DB, and log config
+|-- config/genlead.fa.json       Persian GenLead flow, copy, channel, and discount settings
 |-- bootstrap.php                Runtime guard, autoloading, service wiring, generic errors
 |-- core/                        Framework classes; keep bot-specific behavior in src/
 |   |-- Bale/                    Bale API transport, facade, and typed update router
@@ -33,8 +34,8 @@
 |   `-- schema.sql               MySQL/InnoDB tables, indexes, and utf8mb4 collation
 |-- src/
 |   |-- core.php                 Discovers feature main.php entry points at bootstrap
-|   |-- example/
-|   |   `-- main.php             Example /start greeting feature
+|   |-- genlead/
+|   |   `-- main.php             English institute lead and channel-gated gift flow
 |   `-- <new-feature>/
 |       `-- main.php             Add one directory and entry point per new feature
 |-- database/.htaccess           Denies HTTP access if repository root is document root
