@@ -16,7 +16,7 @@ $logger=new App\Support\Logger($config['logging']['file'],$config['logging']['le
 set_exception_handler(static function(Throwable $e) use($logger): void { $logger->error('Unhandled exception',['exception'=>get_class($e)]); if(PHP_SAPI!=='cli' && !headers_sent()) { http_response_code(500); header('Content-Type: application/json; charset=utf-8'); echo '{"ok":false,"error":"internal_error"}'; } });
 $pdo=App\Database\Connection::fromConfig($config);
 $api=new App\Bale\ApiClient($config['api']['base_url'],$config['api']['token'],$logger,$config['api']['connect_timeout'],$config['api']['timeout'],$config['api']['max_retries'],$config['api']['retry_delay_ms'],$config['api']['requests_per_second'],$config['api']['max_upload_bytes'],$config['api']['max_download_bytes']);
-$bot=new App\Bale\Bot($api); $updates=new App\Database\UpdateRepository($pdo); $states=new App\Database\StateRepository($pdo,$logger); $profiles=new App\Database\ProfileRepository($pdo);
-$runtime=new App\Bot\BotRuntime($bot,$states,$profiles,$logger);
+$bot=new App\Bale\Bot($api); $updates=new App\Database\UpdateRepository($pdo); $states=new App\Database\StateRepository($pdo,$logger); $profiles=new App\Database\ProfileRepository($pdo); $leads=new App\Database\LeadRepository($pdo);
+$runtime=new App\Bot\BotRuntime($bot,$states,$profiles,$leads,$logger);
 $features=require __DIR__.'/src/core.php'; $core=new App\Bot\Core($features,$runtime);
 $handler=new App\Bot\UpdateHandler($bot,$states,$profiles,$logger,$core);

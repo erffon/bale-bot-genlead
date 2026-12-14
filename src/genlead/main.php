@@ -58,6 +58,12 @@ return static function (UpdateContext $update, BotRuntime $runtime): bool {
 
         $firstName = trim($update->firstName ?? 'دوست عزیز');
         $prompt = str_replace('{{first_name}}', $firstName, $messages['join_prompt']);
+        $runtime->leads->saveContact(
+            $update->userId,
+            (string) ($state['phone'] ?? ''),
+            $name,
+            !empty($state['consent'])
+        );
         $runtime->states->put($scope, array_merge($state, ['step' => 'awaiting_channel', 'name' => $name]));
         $runtime->bot->sendMessage($update->chatId, $prompt, $options + [
             'reply_markup' => [
@@ -109,6 +115,7 @@ return static function (UpdateContext $update, BotRuntime $runtime): bool {
             return true;
         }
 
+        $runtime->leads->markChannelVerified($update->userId, (string) $settings['discount_code']);
         $runtime->states->put($scope, array_merge($state, ['step' => 'completed', 'channel_join_verified' => true]));
         $firstName = trim((string) ($state['name'] ?? $update->firstName ?? 'دوست عزیز'));
         $gift = strtr($messages['gift'], [

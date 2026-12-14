@@ -5,6 +5,7 @@ namespace App\Bot;
 
 use App\Bale\Bot;
 use App\Database\ProfileRepository;
+use App\Database\LeadRepository;
 use App\Database\StateRepository;
 use App\Support\Logger;
 
@@ -15,6 +16,7 @@ final class BotRuntime
         public readonly Bot $bot,
         public readonly StateRepository $states,
         public readonly ProfileRepository $profiles,
+        public readonly LeadRepository $leads,
         public readonly Logger $logger,
     ) {}
 }

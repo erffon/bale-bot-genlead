@@ -41,6 +41,23 @@ CREATE TABLE IF NOT EXISTS user_states (
   PRIMARY KEY (scope_key), KEY idx_user_states_updated (updated_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS leads (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT NOT NULL,
+  phone VARCHAR(32) NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  consented TINYINT(1) NOT NULL DEFAULT 0,
+  channel_join_verified TINYINT(1) NOT NULL DEFAULT 0,
+  discount_code VARCHAR(64) NULL,
+  channel_joined_at DATETIME NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_leads_user_id (user_id),
+  KEY idx_leads_created_at (created_at),
+  KEY idx_leads_channel_verified (channel_join_verified, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS updates (
   update_id BIGINT NOT NULL,
   payload JSON NOT NULL,

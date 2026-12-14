@@ -1,38 +1,160 @@
-# Bale Bot Boilerplate
+# GenLead | نمونهٔ بات جذب سرنخ برای آموزشگاه زبان
 
-A small, dependency-light PHP 8.1+ Bale Messenger bot portfolio project. It uses Bale's HTTPS Bot API, PDO/MySQL with `utf8mb4`, a fast webhook queue, an optional cron polling script, and an extensible raw-method API client. The GenLead demo captures a phone number and name, checks channel membership, then delivers an English institute discount code. PHP extensions required: `pdo_mysql`, `curl`, and `json` (included in normal PHP builds). No Composer install or resident worker is required.
+GenLead یک نمونهٔ عملی و قابل توسعه از بات بله برای جذب و ثبت سرنخ‌های کسب‌وکار است. سناریوی نمونه برای یک آموزشگاه زبان انگلیسی طراحی شده: کاربر از طریق تبلیغ یا لینک وارد بات می‌شود، شمارهٔ تماسش را با دکمهٔ اشتراک شماره می‌فرستد، نامش را وارد می‌کند، عضویت در کانال آموزشگاه را تأیید می‌کند و در پایان کد تخفیف می‌گیرد.
 
-For a complete build-and-deploy walkthrough, read the [developer guide](docs/developer-guide.md).
+اطلاعات سرنخ در جدول `leads` دیتابیس MySQL ذخیره می‌شود. وضعیت مرحلهٔ مکالمه در `user_states` نگه‌داری می‌شود. متن‌های فارسی و تنظیمات نمونه در `config/genlead.fa.json` قرار دارند. زیرساخت PHP مستقل از Composer است و برای دریافت پیام‌ها از Webhook بله و برای صف پایدار از MySQL استفاده می‌کند.
 
-## Quick start
+## اجزای جریان بات
 
-1. Create a MySQL database and user with least-privilege access. Import `database/schema.sql` using phpMyAdmin or `mysql`.
-2. Edit `config.php` on the server, setting `BALE_BOT_TOKEN`, database fields, and a long random `BALE_WEBHOOK_SECRET`. Environment variables override defaults; direct values in this file work on shared hosting. Keep the file outside a public document root where possible.
-3. Upload the repository and point the domain document root to `public/`. If the host cannot change document roots, deny web access to `src/`, `core/`, `database/`, `storage/`, `config.php`, and `bootstrap.php` with server rules.
-4. Configure Bale to send updates to `https://example.com/webhook.php?secret=YOUR_RANDOM_SECRET` using Bale's `setWebhook` method (the URL must use HTTPS). Bale's documented webhook setup accepts a URL; this template validates its query secret itself.
-5. Schedule `php /path/to/project/cron/dispatch.php` through hosting cron to process webhook updates. The GenLead feature handles `/start`, requests the user's shared phone number and name, prompts for channel membership, and sends the configured gift code. If cron is unavailable, set `WEBHOOK_DISPATCH_INLINE=true` and accept longer request times.
+1. دو پیام خوشامد و توضیح کاربرد شماره ارسال می‌شود.
+2. بات با دکمهٔ مخصوص بله، شمارهٔ خود کاربر را درخواست می‌کند.
+3. بات نام کاربر را می‌گیرد و سرنخ را در MySQL ثبت می‌کند.
+4. پیام عضویت در کانال با دکمه‌های لینک کانال و «عضو شدم» نمایش داده می‌شود.
+5. پس از تأیید عضویت، کد تخفیف ارسال و رکورد سرنخ به‌روزرسانی می‌شود.
 
-Before using the demo, edit `config/genlead.fa.json`: replace the institute name, channel URL and ID, offer description, terms, and discount code. For membership verification, make the bot an administrator of the channel and use the channel's username (for example `@mychannel`) as `channel_id`.
+برای بررسی عضویت، بات باید در کانال مدیر باشد. لینک و شناسهٔ کانال، نام آموزشگاه، کد تخفیف و متن پیشنهاد را پیش از راه‌اندازی در فایل تنظیمات جایگزین کنید.
 
-## Local development
+## پیش‌نیازها
 
-Run PHP's built-in server with `php -S 127.0.0.1:8080 -t public`, configure a public HTTPS tunnel to that endpoint, then register the tunnel URL as the webhook. Do not expose a development bot token in shared logs or screenshots. For a local smoke check, POST representative JSON and dispatch the queue:
+- هاست لینوکس cPanel با PHP 8.1 یا جدیدتر
+- افزونه‌های PHP `curl` و `pdo_mysql` و `json`
+- دیتابیس MySQL 8 یا جدیدتر و دسترسی phpMyAdmin
+- دامنه با گواهی SSL فعال و امکان قراردادن Document Root روی پوشهٔ `public/`
+- دسترسی خروجی HTTPS هاست به `https://tapi.bale.ai`
+- دسترسی Cron در cPanel، اگر پردازش صف Inline را خاموش می‌کنید
+- یک بازوی بله ساخته‌شده از طریق `@botfather` و یک کانال عمومی آموزشگاه
 
-```sh
-curl -X POST -H 'Content-Type: application/json' \
-  --data '{"update_id":42,"message":{"message_id":1,"chat":{"id":123,"type":"private"},"from":{"id":123},"text":"hello"}}' \
-  'https://your-tunnel.example/webhook.php?secret=YOUR_RANDOM_SECRET'
-php cron/dispatch.php
+## راه‌اندازی روی هاست اشتراکی cPanel
+
+### ۱. ساخت بازو و کانال بله
+
+1. در بله با `@botfather` یک بازو بسازید و توکن آن را نگه دارید.
+2. کانال آموزشگاه را بسازید و نام کاربری عمومی آن را یادداشت کنید.
+3. بازو را به کانال اضافه کنید و مدیرش کنید تا بتواند عضویت کاربران را از راه API بررسی کند.
+
+### ۲. آماده‌کردن دامنه و PHP در cPanel
+
+1. دامنه را به هاست وصل کنید و از بخش SSL/TLS یا AutoSSL گواهی معتبر HTTPS بگیرید.
+2. در **MultiPHP Manager** نسخهٔ دامنه را روی PHP 8.1 یا جدیدتر بگذارید.
+3. در **Select PHP Version** یا از پشتیبانی هاست بررسی کنید `curl` و `pdo_mysql` فعال باشند. افزونهٔ `json` نیز باید در PHP در دسترس باشد.
+4. از بخش **Domains**، Document Root دامنه را روی مسیر پوشهٔ `public` پروژه تنظیم کنید؛ برای نمونه:
+
+   ```text
+   /home/CPANEL_USER/genlead/public
+   ```
+
+   پوشه‌های `core`، `config`، `database`، `storage` و `src` باید بیرون از Document Root بمانند. اگر پلن هاست اجازهٔ تنظیم Document Root را نمی‌دهد، قبل از آپلود از پشتیبانی بخواهید مسیر امنی برای اجرای پروژه پیشنهاد کند.
+
+### ۳. آپلود پروژه
+
+1. پروژه را ZIP کنید و از **File Manager** در cPanel در مسیری خارج از `public_html`، مثلاً `/home/CPANEL_USER/genlead`، آپلود و Extract کنید.
+2. مطمئن شوید فایل `public/webhook.php` در Document Root دامنه در دسترس خواهد بود.
+3. پوشهٔ `storage/logs` باید برای کاربر PHP قابل نوشتن باشد. از مجوزهای محدود و مالکیت درست استفاده کنید؛ دسترسی عمومی نوشتن مثل `777` ندهید.
+
+### ۴. ساخت دیتابیس و کاربر MySQL
+
+1. در **MySQL Database Wizard** یک دیتابیس و یک کاربر مخصوص همین بات ایجاد کنید.
+2. کاربر را به همان دیتابیس متصل کنید و دسترسی لازم را فقط به دیتابیس همین پروژه بدهید.
+3. نام دیتابیس و کاربر در cPanel معمولاً با پیشوند حساب ساخته می‌شود؛ نام کامل را دقیقاً یادداشت کنید.
+4. وارد **phpMyAdmin** شوید، دیتابیس GenLead را انتخاب کنید، از تب **Import** فایل `database/schema.sql` را وارد کنید.
+5. وجود جدول‌های `users`، `chats`، `conversations`، `user_states`، `leads`، `updates` و `event_logs` را بررسی کنید.
+
+### ۵. تنظیم توکن و اتصال دیتابیس
+
+فایل `config.php` را ویرایش کنید. اگر هاست امکان تعریف Environment Variable دارد، مقادیر زیر را آنجا قرار دهید؛ در غیر این صورت مقدار پیش‌فرض `$env(...)` مربوط به هر مورد را در `config.php` تنظیم کنید. این فایل باید بیرون از Document Root بماند.
+
+| کلید | مقدار |
+| --- | --- |
+| `BALE_BOT_TOKEN` | توکن دریافت‌شده از `@botfather` |
+| `BALE_WEBHOOK_SECRET` | رشتهٔ تصادفی طولانی برای احراز Webhook؛ رشتهٔ hex شصت‌وچهارکاراکتری مناسب است |
+| `DB_HOST` | معمولاً `localhost`؛ مقدار قطعی را از هاست بگیرید |
+| `DB_PORT` | معمولاً `3306` |
+| `DB_NAME` | نام کامل دیتابیس با پیشوند cPanel |
+| `DB_USER` | نام کامل کاربر دیتابیس با پیشوند cPanel |
+| `DB_PASSWORD` | رمز همان کاربر MySQL |
+| `WEBHOOK_DISPATCH_INLINE` | برای پاسخ سریع بات روی هاست اشتراکی `true`؛ در حالت صف و Cron مقدار `false` |
+
+توکن و رمز دیتابیس را در فایل عمومی یا مخزن Git قرار ندهید. مقدار `BALE_WEBHOOK_SECRET` باید عیناً در URL ثبت Webhook استفاده شود.
+
+### ۶. تنظیم پیام‌ها و پیشنهاد آموزشگاه
+
+فایل `config/genlead.fa.json` را با UTF-8 ویرایش کنید و این مقدارها را جایگزین کنید:
+
+- `settings.institute_name`: نام آموزشگاه
+- `settings.channel_url`: لینک کانال بله، مانند `https://ble.ir/CHANNEL_USERNAME` یا لینک دعوت بله
+- `settings.channel_id`: شناسهٔ کانال برای API؛ برای کانال عمومی مانند `@CHANNEL_USERNAME`
+- `settings.discount_code`: کد واقعی تخفیف
+- `settings.discount_description` و `settings.discount_terms`: توضیح و مهلت/شرایط استفاده از کد
+- متن‌های بخش `messages`: متن نهایی و لحن موردنظر آموزشگاه
+
+لینک کانال و شناسهٔ کانال کاربردهای جدا دارند: `channel_url` در دکمه به کاربر نمایش داده می‌شود و `channel_id` برای بررسی عضویت استفاده می‌شود. بات برای اجرای `getChatMember` باید مدیر کانال باشد.
+
+### ۷. ثبت Webhook بله
+
+آدرس Webhook باید HTTPS و از اینترنت قابل دسترسی باشد. این پروژه secret را در query string بررسی می‌کند؛ بنابراین URL نهایی چنین شکلی دارد:
+
+```text
+https://YOUR_DOMAIN/webhook.php?secret=YOUR_LONG_RANDOM_SECRET
 ```
 
-This requires a reachable database and may send a real bot response.
+با ابزار API دلخواه، متد `setWebhook` را از طریق HTTPS فراخوانی کنید:
 
-To use polling instead, disable the webhook with Bale's `deleteWebhook`, set `BALE_POLLING_ENABLED=true`, and schedule `php /path/to/project/cron/poll.php` from hosting cron. It uses a non-blocking local lock, advances the Bale `offset`, stores updates, and dispatches a bounded batch. Webhook and polling modes should not run simultaneously.
+```http
+POST https://tapi.bale.ai/bot<BALE_BOT_TOKEN>/setWebhook
+Content-Type: application/json
 
-## Clone and extend
+{"url":"https://YOUR_DOMAIN/webhook.php?secret=YOUR_LONG_RANDOM_SECRET"}
+```
 
-Copy this repository for each bot, use a separate database and token, and set new secrets before deployment. Keep `src/` for feature code: it contains `core.php` and feature directories with a `main.php` handler. The framework internals live in root `core/`; the root autoloader checks framework classes there, then feature classes in `src/`. `UpdateContext` provides common parsed fields while preserving the raw update, and `BotRuntime` shares the bot client and repositories with handlers. `App\Bale\Bot::call()` exposes any documented Bale method without a transport change. Add ergonomic wrappers in `core/Bale/Bot.php` when useful. The client uses JSON for ordinary calls and multipart for local file uploads. Consult Bale's [official Bot API docs](https://docs.bale.ai/) before relying on method availability or optional fields; Bale can differ from Telegram. Unknown update fields remain available in the raw payload.
+در پاسخ باید `ok: true` دریافت کنید. برای بررسی ثبت Webhook، متد `getWebhookInfo` را برای همان بازو صدا بزنید و مطمئن شوید `url` خالی نیست و همان آدرس را نشان می‌دهد. توکن بازو را با مقدار واقعی در URL درخواست API قرار دهید.
 
-## Operations and security
+### ۸. انتخاب روش پردازش پیام‌ها
 
-Updates are inserted under a unique `update_id` and claimed with a brief database lease; `user_states` updates use transactions and row locks per scope. Failed updates retry up to `UPDATE_MAX_ATTEMPTS`, then enter `failed` status. Logs are structured JSON in `storage/logs/`, rotated by size with a bounded number of retained files, and credentials are redacted by key. Request spacing is per PHP process; Bale `retry_after` is honored, but concurrent outbound workers should remain within the bot's API quota. Configure web access denial for logs and database files. Keep user-facing errors generic; never return stack traces or raw database/API errors. Review [`docs/agent/`](docs/agent/structure.md) before changing architecture.
+**روش پیشنهادی برای نمونهٔ کم‌ترافیک و تعامل سریع:**
+
+- `WEBHOOK_DISPATCH_INLINE=true` بگذارید. Webhook پس از ذخیرهٔ پایدار Update، همان درخواست را پردازش می‌کند و پیام بات سریع‌تر به کاربر می‌رسد.
+- در این حالت برای کارکرد عادی پاسخ‌گویی Cron لازم نیست.
+
+**روش صف با Cron:**
+
+- `WEBHOOK_DISPATCH_INLINE=false` بگذارید.
+- از **Cron Jobs** در cPanel یک Cron هر دقیقه بسازید و مسیر PHP CLI را با پشتیبانی هاست هماهنگ کنید. نمونه:
+
+  ```text
+  * * * * * /usr/local/bin/php /home/CPANEL_USER/genlead/cron/dispatch.php
+  ```
+
+- مسیر PHP CLI ممکن است با PHP انتخاب‌شده برای وب فرق کند؛ اگر Cron خطای نسخه یا افزونه داد، از پشتیبانی هاست مسیر CLI متناظر با PHP 8.1+ را بگیرید.
+
+در یک بازو فقط از یکی از روش‌های Webhook یا Polling استفاده کنید. این راهنما Webhook را به کار می‌گیرد.
+
+### ۹. تست نهایی در بله
+
+1. لینک عمومی بازو را باز کنید و `/start` بفرستید.
+2. بررسی کنید دو پیام معرفی و دکمهٔ ارسال شماره نمایش داده شوند.
+3. دکمهٔ اشتراک شماره را بزنید و نام خود را ارسال کنید.
+4. لینک کانال را باز کنید، عضو شوید، به گفتگو با بازو برگردید و «عضو شدم» را بزنید.
+5. کد تخفیف را در پیام نهایی ببینید.
+6. در phpMyAdmin جدول `leads` را باز کنید. برای مشاهدهٔ سرنخ‌ها می‌توانید اجرا کنید:
+
+   ```sql
+   SELECT name, phone, consented, channel_join_verified, discount_code, created_at
+   FROM leads
+   ORDER BY created_at DESC;
+   ```
+
+اگر پاسخی دریافت نشد، ابتدا `storage/logs/app.log` را بررسی کنید؛ بعد `getWebhookInfo`، secret URL، اتصال دیتابیس، نسخهٔ CLI در صورت فعال بودن Cron و دسترسی مدیر بات به کانال را بررسی کنید.
+
+## محل فایل‌های مهم
+
+- [`src/genlead/main.php`](src/genlead/main.php): منطق گفتگو، دریافت شماره و نام، بررسی عضویت و ارسال هدیه
+- [`config/genlead.fa.json`](config/genlead.fa.json): متن فارسی، لینک کانال و تنظیمات هدیه
+- [`core/Database/LeadRepository.php`](core/Database/LeadRepository.php): ثبت و به‌روزرسانی رکورد سرنخ
+- [`database/schema.sql`](database/schema.sql): ساخت جدول `leads` و جداول زیرساخت
+- [`docs/current/genlead.md`](docs/current/genlead.md): وضعیت فعلی پیاده‌سازی
+- [`docs/current/todo.md`](docs/current/todo.md): کارهای بعدی به شکل وظایف کوچک
+- [`docs/developer-guide.md`](docs/developer-guide.md): راهنمای فنی چارچوب
+
+## حریم خصوصی و نگهداری
+
+شمارهٔ تماس و نام، دادهٔ شخصی هستند. متن اطلاع‌رسانی بات را با کاربرد واقعی هماهنگ کنید، دسترسی دیتابیس را محدود نگه دارید و برای مدت نگهداری و حذف رکوردهای قدیمی سیاست مشخصی تعیین کنید. جدول `leads` را از وب عمومی در دسترس قرار ندهید؛ مشاهدهٔ آن باید از راه phpMyAdmin امن یا ابزار مدیریتی محافظت‌شده باشد.

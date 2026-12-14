@@ -49,7 +49,7 @@ For polling development or hosts where a webhook cannot be exposed, delete the c
 
 Bot behavior lives in feature folders under `src/`. Each feature folder has a `main.php` file that returns a handler. The core loads these handlers during bootstrap, then checks them in folder-name order for every update. A handler returns `true` when it handles an update; returning `false` lets the next feature try it. This is update-trigger dispatch, not URL routing.
 
-The portfolio demo lives in `src/genlead/main.php`; its Persian copy and channel/discount settings are in `config/genlead.fa.json`. It greets the user, requests a phone contact, asks for a name, checks channel membership, then sends the discount. Every incoming update is offered to feature handlers. A feature receives an `UpdateContext` with common message fields already extracted, plus shared `BotRuntime` services:
+The portfolio demo lives in `src/genlead/main.php`; its Persian copy and channel/discount settings are in `config/genlead.fa.json`. It greets the user, requests a phone contact, asks for a name, checks channel membership, then sends the discount. The name and phone are stored in the MySQL `leads` table once the user provides their name; the row is updated with channel verification and the sent discount code after membership succeeds. Every incoming update is offered to feature handlers. A feature receives an `UpdateContext` with common message fields already extracted, plus shared `BotRuntime` services:
 
 ```php
 use App\Bot\BotRuntime;
@@ -161,7 +161,7 @@ For a local smoke test, use a development database and token, run PHP's built-in
 
 ## 9. Tutorial: import the database schema
 
-Importing the schema means asking MySQL to read `database/schema.sql` and create the empty tables that this bot needs. It does **not** import messages, users, or any other private data. Do this once for each new database, before you register the webhook or start the cron job.
+Importing the schema means asking MySQL to read `database/schema.sql` and create the empty tables that this bot needs. It does **not** import messages, users, or any other private data. Do this once for each new database, before you register the webhook or start the cron job. If you already imported an earlier version of the schema, import it again to create the new `leads` table; `CREATE TABLE IF NOT EXISTS` leaves existing tables and records intact.
 
 First, create an empty database and a database user through your hosting provider or MySQL administrator. Record the database host, database name, user name, and password; they are the values for `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in `config.php`.
 
@@ -173,7 +173,7 @@ First, create an empty database and a database user through your hosting provide
 4. Select **Choose File**, then choose this project's `database/schema.sql` file.
 5. Leave the format set to **SQL** and select **Import** (or **Go**).
 6. Wait for phpMyAdmin to show a success message.
-7. Open the database in the sidebar and confirm that these tables exist: `users`, `chats`, `conversations`, `user_states`, `updates`, and `event_logs`.
+7. Open the database in the sidebar and confirm that these tables exist: `users`, `chats`, `conversations`, `user_states`, `leads`, `updates`, and `event_logs`.
 
 ### Example B: MySQL command line
 
@@ -205,7 +205,7 @@ mysql -h DB_HOST -P 3306 -u BOT_USER -p BOT_DATABASE < database/schema.sql
 2. Create a MySQL user and assign it to that database with all privileges required by the bot (normally **ALL PRIVILEGES** for that database only).
 3. Open the control panel's phpMyAdmin link or its database import tool.
 4. Select the `account_bot` database, upload `database/schema.sql`, and start the import.
-5. Check that the six tables were created.
+5. Check that the seven tables were created.
 6. Put the exact database host, name, user, and password into `config.php` or the matching environment variables.
 
 ### If something goes wrong
